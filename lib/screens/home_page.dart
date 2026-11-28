@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'parametres_page.dart';
 import 'quiz_selection_page.dart';
+import 'login_page.dart';
 
 class HomePage extends StatelessWidget {
   const HomePage({super.key});
@@ -297,15 +298,15 @@ class HomePage extends StatelessWidget {
                                 title: 'Créer une partie',
                                 icon: Icons.play_arrow_rounded,
                                 filled: true,
-                                onTap: () {
+                                onTap: (){
                                   Navigator.push(
-                                    context,
+                                    context, 
                                     MaterialPageRoute(
                                       builder: (context) => const 
-                                    QuizSelectionPage(),
-                                ),
-                              );
-                            },
+                                      LoginPage(),
+                                    ), 
+                                  );
+                                },
                           ),
                               const SizedBox(height: 22),
 
