@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'home_page.dart';
+import '../services/firestore_service.dart';
 
 class QuizEditorPage extends StatefulWidget {
   const QuizEditorPage({super.key});
@@ -14,7 +15,7 @@ class _QuizEditorPageState extends State<QuizEditorPage> {
       TextEditingController();
 
   final List<QuizQuestion> questions = [QuizQuestion()];
-
+  bool isSaving = false;
   static const Color purple = Color(0xFF9D00FF);
   static const Color dark = Color(0xFF100020);
 
@@ -44,27 +45,61 @@ class _QuizEditorPageState extends State<QuizEditorPage> {
     });
   }
 
-  void saveQuiz() {
-    if (!_formKey.currentState!.validate()) {
-      return;
-    }
+Future<void> saveQuiz() async {
+  if (isSaving) return;
 
-    final quiz = {
-      'titre': _titleController.text.trim(),
-      'questions': questions.map((q) {
-        return {
-          'question': q.questionController.text.trim(),
-          'choix': q.choices
-              .map((c) => c.text.trim())
-              .toList(),
-          'bonne_reponse': q.correctIndex,
-          'duree': q.duration.round(),
-        };
-      }).toList(),
-    };
-
-    Navigator.pop(context, quiz);
+  if (!_formKey.currentState!.validate()) {
+    return;
   }
+
+  setState(() {
+    isSaving = true;
+  });
+
+  final quiz = {
+    'titre': _titleController.text.trim(),
+    'questions': questions.map((q) {
+      return {
+        'question': q.questionController.text.trim(),
+        'choix': q.choices
+            .map((c) => c.text.trim())
+            .toList(),
+        'bonne_reponse': q.correctIndex,
+        'explication': q.explanationController.text.trim(),
+        'duree': q.duration.round(),
+      };
+    }).toList(),
+  };
+
+  try {
+    final quizId = await FirestoreService.saveQuiz(
+      quiz['titre'] as String,
+      List<Map<String, dynamic>>.from(quiz['questions'] as List),
+    );
+
+    if (!mounted) return;
+
+    Navigator.pop(context, {
+      ...quiz,
+      'id': quizId,
+    });
+  } catch (e) {
+    if (!mounted) return;
+
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text('Erreur lors de l’enregistrement : $e'),
+        backgroundColor: Colors.red,
+      ),
+    );
+  } finally {
+    if (mounted) {
+      setState(() {
+        isSaving = false;
+      });
+    }
+  }
+}
 
   InputDecoration inputDecoration(String label, IconData icon) {
     return InputDecoration(
@@ -501,6 +536,8 @@ class QuizQuestion {
 
   int correctIndex = 0;
   double duration = 20;
+  final TextEditingController
+   explanationController = TextEditingController();
 
   void dispose() {
     questionController.dispose();
@@ -508,5 +545,6 @@ class QuizQuestion {
     for (final choice in choices) {
       choice.dispose();
     }
+     explanationController.dispose();
   }
 }

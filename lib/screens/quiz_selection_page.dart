@@ -1,13 +1,23 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
+import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:firebase_auth/firebase_auth.dart';
+import '../services/firestore_service.dart';
 import 'home_page.dart';
 import 'quiz_editor_page.dart';
 
 
-class QuizSelectionPage extends StatelessWidget {
+class QuizSelectionPage extends StatefulWidget {
   const QuizSelectionPage({super.key});
 
-  static const Color purple = Color(0xFF9D00FF);
+  @override
+  State<QuizSelectionPage> createState() =>
+      _QuizSelectionPageState();
+}
+
+class _QuizSelectionPageState extends State<QuizSelectionPage> {
+  String? selectedQuizId;
+    static const Color purple = Color(0xFF9D00FF);
   static const Color dark = Color(0xFF100020);
 
   @override
@@ -122,44 +132,141 @@ class QuizSelectionPage extends StatelessWidget {
                     const SizedBox(height: 15),
 
                     
-                    Container(
-                      width: double.infinity,
-                      padding: const EdgeInsets.all(25),
-                      decoration: BoxDecoration(
-                        color: const Color(0xFF210038).withOpacity(0.85),
-                        borderRadius: BorderRadius.circular(22),
-                        border: Border.all(
-                          color: purple.withOpacity(0.6),
-                        ),
-                      ),
-                      child: const Column(
-                        children: [
-                          Icon(
-                            Icons.quiz_rounded,
-                            color: Color(0xFFDA5CFF),
-                            size: 50,
-                          ),
-                          SizedBox(height: 12),
-                          Text(
-                            'Aucun quiz disponible',
-                            style: TextStyle(
-                              color: Colors.white,
-                              fontSize: 17,
-                              fontWeight: FontWeight.bold,
-                            ),
-                          ),
-                          SizedBox(height: 7),
-                          Text(
-                            'Tes quiz apparaîtront ici.',
-                            textAlign: TextAlign.center,
-                            style: TextStyle(
-                              color: Colors.white60,
-                              fontSize: 14,
-                            ),
-                          ),
-                        ],
+                  StreamBuilder<QuerySnapshot<Map<String, dynamic>>>(
+  stream: FirebaseFirestore.instance
+      .collection('quiz')
+      .where(
+        'auteur',
+        isEqualTo: FirebaseAuth.instance.currentUser!.uid,
+      )
+      .snapshots(),
+  builder: (context, snapshot) {
+    if (snapshot.connectionState == ConnectionState.waiting) {
+      return const Center(
+        child: CircularProgressIndicator(
+          color: Color(0xFFDA5CFF),
+        ),
+      );
+    }
+
+    if (snapshot.hasError) {
+      return const Text(
+        'Erreur lors du chargement des quiz',
+        style: TextStyle(color: Colors.white),
+      );
+    }
+
+    if (!snapshot.hasData || snapshot.data!.docs.isEmpty) {
+      return Container(
+        width: double.infinity,
+        padding: const EdgeInsets.all(25),
+        decoration: BoxDecoration(
+          color: const Color(0xFF210038).withOpacity(0.85),
+          borderRadius: BorderRadius.circular(22),
+          border: Border.all(
+            color: purple.withOpacity(0.6),
+          ),
+        ),
+        child: const Column(
+          children: [
+            Icon(
+              Icons.quiz_rounded,
+              color: Color(0xFFDA5CFF),
+              size: 50,
+            ),
+            SizedBox(height: 12),
+            Text(
+              'Aucun quiz disponible',
+              style: TextStyle(
+                color: Colors.white,
+                fontSize: 17,
+                fontWeight: FontWeight.bold,
+              ),
+            ),
+            SizedBox(height: 7),
+            Text(
+              'Tes quiz apparaîtront ici.',
+              textAlign: TextAlign.center,
+              style: TextStyle(
+                color: Colors.white60,
+                fontSize: 14,
+              ),
+            ),
+          ],
+        ),
+      );
+    }
+
+    return Column(
+      children: snapshot.data!.docs.map((doc) {
+        final quiz = doc.data();
+
+       return InkWell(
+  onTap: () {
+    setState(() {
+      selectedQuizId = doc.id;
+    });
+  },
+  borderRadius: BorderRadius.circular(22),
+  child: Container(
+    width: double.infinity,
+    margin: const EdgeInsets.only(bottom: 15),
+          padding: const EdgeInsets.all(20),
+          decoration: BoxDecoration(
+            color: const Color(0xFF210038).withOpacity(0.85),
+            borderRadius: BorderRadius.circular(22),
+           border: Border.all(
+             color: selectedQuizId == doc.id
+              ? const Color(0xFFE58BFF)
+             : purple.withOpacity(0.6),
+            width: selectedQuizId == doc.id ? 2.5 : 1,
+),
+          ),
+          child: Row(
+            children: [
+              const Icon(
+                Icons.quiz_rounded,
+                color: Color(0xFFDA5CFF),
+                size: 40,
+              ),
+              const SizedBox(width: 15),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      quiz['titre'] ?? 'Sans titre',
+                      style: const TextStyle(
+                        color: Colors.white,
+                        fontSize: 17,
+                        fontWeight: FontWeight.bold,
                       ),
                     ),
+                    const SizedBox(height: 6),
+                    Text(
+                      '${(quiz['questions'] as List?)?.length ?? 0} questions',
+                      style: const TextStyle(
+                        color: Colors.white60,
+                        fontSize: 14,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              const Icon(
+                Icons.arrow_forward_ios_rounded,
+                color: Colors.white,
+                size: 18,
+              ),
+            ],
+          ),
+        ),
+       );
+      }).toList(),
+    
+    );
+  },
+),
 
                     const SizedBox(height: 25),
 
@@ -190,6 +297,7 @@ class QuizSelectionPage extends StatelessWidget {
                             );
                            },
                           ),
+                          const SizedBox(height: 18),
                     
                     HomePage.actionButton(
                       context,
@@ -224,13 +332,41 @@ class QuizSelectionPage extends StatelessWidget {
                       title: 'Commencer',
                       icon: Icons.play_arrow_rounded,
                       filled: true,
-                      onTap: () => HomePage().showMessage(
-                        context,
-                        'Lancement de la partie bientôt disponible',
-                      ),
-                    ),
+                     onTap: () async {
+                       if (selectedQuizId == null) {
+                         HomePage().showMessage(
+                           context,
+                           'Choisis un quiz avant de commencer !',
+                         );
+                         return;
+                       }
 
-                    const SizedBox(height: 30),
+                       try {
+                         final pin = await FirestoreService.createPartie(
+                           selectedQuizId!,
+                         );
+
+                         if (!context.mounted) return;
+
+                         ScaffoldMessenger.of(context).showSnackBar(
+                           SnackBar(
+                             content: Text('Partie créée ! PIN : $pin'),
+                             backgroundColor: Colors.green,
+                             duration: const Duration(seconds: 8),
+                           ),
+                         );
+                       } catch (e) {
+                         if (!context.mounted) return;
+                     
+                         ScaffoldMessenger.of(context).showSnackBar(
+                           SnackBar(
+                             content: Text('Erreur : $e'),
+                             backgroundColor: Colors.red,
+                           ),
+                         );
+                       }
+                     },
+                    ),
                   ],
                 ),
               ),

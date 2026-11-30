@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'parametres_page.dart';
 import 'quiz_selection_page.dart';
 import 'login_page.dart';
+import 'package:firebase_auth/firebase_auth.dart';
 
 class HomePage extends StatelessWidget {
   const HomePage({super.key});
@@ -123,7 +124,6 @@ class HomePage extends StatelessWidget {
                 child: glowCircle(200),
               ),
 
-              // RESPONSIVE DESIGN
               LayoutBuilder(
                 builder: (context, constraints) {
                   return SizedBox(
@@ -142,7 +142,7 @@ class HomePage extends StatelessWidget {
                           child: Column(
                             mainAxisSize: MainAxisSize.min,
                             children: [
-                              // Settings
+                             
                               Align(
                                 alignment: Alignment.topRight,
                                 child: IconButton(
@@ -165,7 +165,7 @@ class HomePage extends StatelessWidget {
 
                               const SizedBox(height: 10),
 
-                              // Trophy illustration
+                             
                               SizedBox(
                                 height: 245,
                                 child: Stack(
@@ -244,7 +244,7 @@ class HomePage extends StatelessWidget {
                                 ),
                               ),
 
-                              // Logo
+                              
                               const Text(
                                 'QUIZ',
                                 style: TextStyle(
@@ -299,14 +299,18 @@ class HomePage extends StatelessWidget {
                                 icon: Icons.play_arrow_rounded,
                                 filled: true,
                                 onTap: (){
-                                  Navigator.push(
-                                    context, 
-                                    MaterialPageRoute(
-                                      builder: (context) => const 
-                                      LoginPage(),
-                                    ), 
-                                  );
-                                },
+                                User? user =
+                                FirebaseAuth.instance.currentUser;
+                                Navigator.push(
+                                  context,
+                                  MaterialPageRoute(
+                                    builder: (context)=> user !=
+                                    null && !user.isAnonymous
+                                    ? const QuizSelectionPage()
+                                    : const LoginPage(),
+                                  ),
+                                );
+                              },
                           ),
                               const SizedBox(height: 22),
 
