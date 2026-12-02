@@ -3,6 +3,7 @@ import 'parametres_page.dart';
 import 'quiz_selection_page.dart';
 import 'login_page.dart';
 import 'package:firebase_auth/firebase_auth.dart';
+import 'rejoindre_partie_page.dart';
 
 class HomePage extends StatelessWidget {
   const HomePage({super.key});
@@ -314,17 +315,20 @@ class HomePage extends StatelessWidget {
                           ),
                               const SizedBox(height: 22),
 
-                              // Join game
-                              actionButton(
+                             actionButton(
+                              context,
+                               title: 'Rejoindre une partie',
+                               icon: Icons.groups_rounded,
+                               filled: false,
+                               onTap: () {
+                                 Navigator.push(
                                 context,
-                                title: 'Rejoindre une partie',
-                                icon: Icons.groups_rounded,
-                                filled: false,
-                                onTap: () => showMessage(
-                                  context,
-                                  'Rejoindre une partie bientôt disponible',
-                                ),
-                              ),
+                                   MaterialPageRoute(
+                                  builder: (context) => const RejoindrePartiePage(),
+                               ),
+                             );
+                           },
+                         ),
 
                               const SizedBox(height: 65),
 
